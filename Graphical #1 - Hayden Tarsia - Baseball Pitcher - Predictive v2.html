@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Pitcher Predictive Analysis Report for Hayden Tarsia">
+    <title>Pitcher Analysis Report - Hayden Tarsia</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --primary-blue: #1E3A5F;
+            --primary-blue-light: #2D5A87;
+            --accent-blue: #3B82F6;
+            --accent-blue-light: #60A5FA;
+            --success-green: #10B981;
+            --success-green-light: #34D399;
+            --warning-yellow: #F59E0B;
+            --warning-yellow-light: #FBBF24;
+            --danger-red: #EF4444;
+            --danger-red-light: #F87171;
+            --text-dark: #1F2937;
+            --text-medium: #4B5563;
+            --text-light: #6B7280;
+            --bg-white: #FFFFFF;
+            --bg-light: #F8FAFC;
+            --bg-gray: #F3F4F6;
+            --border-light: #E5E7EB;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
+            --shadow-md: 0 4px 15px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 40px rgba(0,0,0,0.12);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 20px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
+            min-height: 100vh;
+            color: var(--text-dark);
+            line-height: 1.6;
+        }
+
+        /* Accessibility */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0,0,0,0);
+            border: 0;
+        }
+
+        :focus-visible {
+            outline: 3px solid var(--accent-blue);
+            outline-offset: 2px;
+        }
+
+        /* Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-blue-light) 100%);
+            color: white;
+            padding: 40px;
+            border-radius: var(--radius-xl);
+            margin-bottom: 25px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 60%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
+            animation: pulse 6s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .header-text h1 {
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .header-text .subtitle {
+            font-size: clamp(0.95rem, 2vw, 1.1rem);
+            opacity: 0.9;
+        }
+
+        .header-badge {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            padding: 15px 25px;
+            border-radius: var(--radius-md);
+            text-align: center;
+        }
+
+        .header-badge .level {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .header-badge .name {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        /* Dashboard Grid */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .dash-card {
+            background: var(--bg-white);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dash-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--card-accent);
+        }
+
+        .dash-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .dash-card:focus-visible {
+            transform: translateY(-5px);
+        }
+
+        .dash-card.velocity { --card-accent: var(--accent-blue); }
+        .dash-card.spin { --card-accent: var(--success-green); }
+        .dash-card.efficiency { --card-accent: var(--warning-yellow); }
+        .dash-card.risk { --card-accent: var(--danger-red); }
+        .dash-card.consistency { --card-accent: #8B5CF6; }
+        .dash-card.release { --card-accent: #EC4899; }
+
+        .dash-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, var(--card-accent), color-mix(in srgb, var(--card-accent) 70%, white));
+            color: white;
+        }
+
+        .dash-label {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .dash-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 8px;
+        }
+
+        .dash-change {
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .dash-change.positive { color: var(--success-green); }
+        .dash-change.neutral { color: var(--text-light); }
+        .dash-change.warning { color: var(--warning-yellow); }
+
+        /* Main Grid Layout */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+        }
+
+        @media (min-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 2fr 1fr;
+            }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-white);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 20px 25px;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .card-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .card-body {
+            padding: 25px;
+        }
+
+        /* Charts */
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        .chart-wrapper.small {
+            height: 250px;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 5px;
+            background: var(--bg-gray);
+            padding: 5px;
+            border-radius: var(--radius-md);
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            flex: 1;
+            min-width: 100px;
+            padding: 12px 16px;
+            border: none;
+            background: transparent;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-light);
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-dark);
+            background: rgba(255,255,255,0.5);
+        }
+
+        .tab-btn.active {
+            background: var(--bg-white);
+            color: var(--text-dark);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Metrics Table */
+        .metrics-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .metrics-table th,
+        .metrics-table td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .metrics-table th {
+            background: var(--bg-gray);
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--text-medium);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metrics-table tr:hover td {
+            background: var(--bg-light);
+        }
+
+        .metrics-table .metric-name {
+            font-weight: 500;
+            color: var(--text-dark);
+        }
+
+        .metrics-table .metric-value {
+            font-weight: 600;
+            color: var(--accent-blue);
+        }
+
+        .metrics-table .metric-accuracy {
+            color: var(--text-light);
+            font-size: 0.85rem;
+        }
+
+        /* Status Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .badge.excellent { background: #D1FAE5; color: #059669; }
+        .badge.good { background: #DBEAFE; color: #2563EB; }
+        .badge.moderate { background: #FEF3C7; color: #D97706; }
+        .badge.low { background: #FEE2E2; color: #DC2626; }
+        .badge.stable { background: #E0E7FF; color: #4F46E5; }
+
+        /* Summary Highlight */
+        .summary-box {
+            background: var(--bg-light);
+            border-left: 4px solid var(--accent-blue);
+            padding: 20px;
+            border-radius: 0 var(--radius-md) var(--radius-md) 0;
+            margin-bottom: 20px;
+        }
+
+        .summary-box p {
+            color: var(--text-medium);
+            line-height: 1.7;
+        }
+
+        /* Bullet List */
+        .bullet-list {
+            list-style: none;
+        }
+
+        .bullet-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px 15px;
+            border-radius: var(--radius-sm);
+            transition: all 0.2s ease;
+            margin-bottom: 8px;
+        }
+
+        .bullet-list li:hover {
+            background: var(--bg-light);
+            transform: translateX(5px);
+        }
+
+        .bullet-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-top: 6px;
+            flex-shrink: 0;
+        }
+
+        .bullet-dot.green { background: var(--success-green); }
+        .bullet-dot.yellow { background: var(--warning-yellow); }
+        .bullet-dot.blue { background: var(--accent-blue); }
+        .bullet-dot.red { background: var(--danger-red); }
+
+        /* Progress Bars */
+        .progress-item {
+            margin-bottom: 20px;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .progress-name {
+            font-weight: 500;
+            color: var(--text-dark);
+        }
+
+        .progress-value {
+            font-weight: 600;
+            color: var(--accent-blue);
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: var(--bg-gray);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 5px;
+            transition: width 1.5s ease;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-blue-light));
+        }
+
+        .progress-fill.green { background: linear-gradient(90deg, var(--success-green), var(--success-green-light)); }
+        .progress-fill.yellow { background: linear-gradient(90deg, var(--warning-yellow), var(--warning-yellow-light)); }
+        .progress-fill.red { background: linear-gradient(90deg, var(--danger-red), var(--danger-red-light)); }
+
+        /* Signal Cards */
+        .signal-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .signal-card {
+            background: var(--bg-light);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            border: 1px solid var(--border-light);
+            transition: all 0.3s ease;
+        }
+
+        .signal-card:hover {
+            border-color: var(--accent-blue);
+            box-shadow: var(--shadow-md);
+        }
+
+        .signal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .signal-title {
+            font-weight: 600;
+            color: var(--text-dark);
+            font-size: 0.95rem;
+        }
+
+        .signal-body {
+            font-size: 0.9rem;
+            color: var(--text-medium);
+            line-height: 1.6;
+        }
+
+        /* Profile Grid */
+        .profile-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .profile-item {
+            background: var(--bg-light);
+            padding: 15px;
+            border-radius: var(--radius-md);
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .profile-item:hover {
+            background: var(--bg-gray);
+            transform: translateY(-2px);
+        }
+
+        .profile-label {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            margin-bottom: 5px;
+        }
+
+        .profile-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        /* Timeline */
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 10px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--border-light);
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 25px;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -24px;
+            top: 5px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            border: 3px solid var(--bg-white);
+            box-shadow: 0 0 0 2px var(--accent-blue);
+        }
+
+        .timeline-time {
+            font-size: 0.85rem;
+            color: var(--accent-blue);
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .timeline-title {
+            font-weight: 500;
+            color: var(--text-dark);
+        }
+
+        /* Gauge Component */
+        .gauge-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .gauge-svg {
+            width: 200px;
+            height: 120px;
+        }
+
+        .gauge-bg {
+            fill: none;
+            stroke: var(--bg-gray);
+            stroke-width: 20;
+        }
+
+        .gauge-fill {
+            fill: none;
+            stroke-width: 20;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1.5s ease;
+        }
+
+        .gauge-text {
+            text-anchor: middle;
+            font-size: 2rem;
+            font-weight: 700;
+            fill: var(--text-dark);
+        }
+
+        .gauge-label {
+            text-anchor: middle;
+            font-size: 0.9rem;
+            fill: var(--text-light);
+        }
+
+        /* Responsive Table Wrapper */
+        .table-responsive {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Full Width Sections */
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 30px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        /* Animations */
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-in {
+            animation: slideUp 0.6s ease forwards;
+        }
+
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        .delay-3 { animation-delay: 0.3s; }
+        .delay-4 { animation-delay: 0.4s; }
+
+        /* Print Styles */
+        @media print {
+            body { background: white; }
+            .container { max-width: 100%; padding: 0; }
+            .card { box-shadow: none; border: 1px solid #ddd; }
+            .dash-card:hover { transform: none; }
+        }
+
+        /* Mobile Optimizations */
+        @media (max-width: 640px) {
+            .container { padding: 12px; }
+            .header { padding: 25px; border-radius: var(--radius-lg); }
+            .card-body { padding: 15px; }
+            .dash-card { padding: 18px; }
+            .dash-value { font-size: 1.5rem; }
+            .chart-wrapper { height: 250px; }
+            .metrics-table th, .metrics-table td { padding: 10px 12px; font-size: 0.85rem; }
+        }
+    </style>
+</head>
+<body>
+    <main class="container" role="main">
+        <!-- Header -->
+        <header class="header animate-in" role="banner">
+            <div class="header-content">
+                <div class="header-text">
+                    <h1>Pitcher Predictive Analysis</h1>
+                    <p class="subtitle">Comprehensive Biomechanical Assessment Report</p>
+                </div>
+                <div class="header-badge">
+                    <div class="level">College Level • Right-Handed</div>
+                    <div class="name">Hayden Tarsia</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dashboard -->
+        <section class="dashboard animate-in delay-1" aria-label="Key Performance Metrics">
+            <div class="dash-card velocity" tabindex="0" role="button" aria-label="Velocity: 89.4 MPH">
+                <div class="dash-icon">🚀</div>
+                <div class="dash-label">Velocity</div>
+                <div class="dash-value" id="velocityVal">0</div>
+                <div class="dash-change positive">
+                    <span>↑</span> College-level
+                </div>
+            </div>
+            <div class="dash-card spin" tabindex="0" role="button" aria-label="Spin Rate: 2250 RPM">
+                <div class="dash-icon">🌀</div>
+                <div class="dash-label">Spin Rate</div>
+                <div class="dash-value" id="spinVal">0</div>
+                <div class="dash-change positive">
+                    <span>↑</span> High efficiency
+                </div>
+            </div>
+            <div class="dash-card efficiency" tabindex="0" role="button" aria-label="Spin Efficiency: 94%">
+                <div class="dash-icon">⚡</div>
+                <div class="dash-label">Spin Efficiency</div>
+                <div class="dash-value" id="efficiencyVal">0%</div>
+                <div class="dash-change positive">
+                    <span>↑</span> True spin
+                </div>
+            </div>
+            <div class="dash-card consistency" tabindex="0" role="button" aria-label="Consistency Score: 92%">
+                <div class="dash-icon">🎯</div>
+                <div class="dash-label">Consistency</div>
+                <div class="dash-value" id="consistencyVal">0%</div>
+                <div class="dash-change positive">
+                    <span>↑</span> Highly stable
+                </div>
+            </div>
+            <div class="dash-card release" tabindex="0" role="button" aria-label="Release Height: 6.0 ft">
+                <div class="dash-icon">📍</div>
+                <div class="dash-label">Release Height</div>
+                <div class="dash-value" id="releaseVal">0</div>
+                <div class="dash-change neutral">
+                    <span>→</span> Standard slot
+                </div>
+            </div>
+            <div class="dash-card risk" tabindex="0" role="button" aria-label="Injury Risk: Low">
+                <div class="dash-icon">🛡️</div>
+                <div class="dash-label">Injury Risk</div>
+                <div class="dash-value" id="riskVal">Low</div>
+                <div class="dash-change positive">
+                    <span>↓</span> Minimal signals
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Content Grid -->
+        <div class="main-grid">
+            <!-- Left Column -->
+            <div class="left-column">
+                <!-- Mechanical Assessment Chart -->
+                <article class="card animate-in delay-2">
+                    <header class="card-header">
+                        <h2 class="card-title">
+                            <span class="card-title-icon" style="background: rgba(59,130,246,0.15);">📊</span>
+                            Mechanical Assessment
+                        </h2>
+                        <div class="tabs" role="tablist">
+                            <button class="tab-btn active" role="tab" aria-selected="true" onclick="switchChartTab('radar')">Radar</button>
+                            <button class="tab-btn" role="tab" aria-selected="false" onclick="switchChartTab('bar')">Bar</button>
+                        </div>
+                    </header>
+                    <div class="card-body">
+                        <div id="radarTab" class="tab-content active">
+                            <div class="chart-wrapper">
+                                <canvas id="radarChart" aria-label="Radar chart showing mechanical metrics"></canvas>
+                            </div>
+                        </div>
+                        <div id="barTab" class="tab-content">
+                            <div class="chart-wrapper">
+                                <canvas id="barChart" aria-label="Bar chart showing mechanical metrics"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Kinetic Chain Analysis -->
+                <article class="card animate-in delay-3">
+                    <header class="card-header">
+                        <h2 class="card-title">
+                            <span class="card-title-icon" style="background: rgba(16,185,129,0.15);">📈</span>
+                            Kinetic Chain Efficiency
+                        </h2>
+                    </header>
+                    <div class="card-body">
+                        <div class="chart-wrapper">
+                            <canvas id="lineChart" aria-label="Line chart showing kinetic chain efficiency through pitching phases"></canvas>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Metrics Table -->
+                <article class="card animate-in delay-4">
+                    <header class="card-header">
+                        <h2 class="card-title">
+                            <span class="card-title-icon" style="background: rgba(245,158,11,0.15);">📋</span>
+                            Detailed Metrics
+                        </h2>
+                        <div class="tabs" role="tablist">
+                            <button class="tab-btn active" role="tab" onclick="switchMetricTab('kinematic')">Kinematic</button>
+                            <button class="tab-btn" role="tab" onclick="switchMetricTab('velocity')">Velocity</button>
+                            <button class="tab-btn" role="tab" onclick="switchMetricTab('ball')">Ball Data</button>
+                        </div>
+                    </header>
+                    <div class="card-body">
+                        <div id="kinematicTab" class="tab-content active">
+                            <div class="table-responsive">
+                                <table class="metrics-table" aria-label="Kinematic metrics">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Metric</th>
+                                            <th scope="col">Value</th>
+                                            <th scope="col">Accuracy</th>
+                                            <th scope="col">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="metric-name">Stride Length</td>
+                                            <td class="metric-value">65 in (88%)</td>
+                                            <td class="metric-accuracy">± 3 in</td>
+                                            <td><span class="badge excellent">Excellent</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="metric-name">Knee Lift Height</td>
+                                            <td class="metric-value">62%</td>
+                                            <td class="metric-accuracy">± 2%</td>
+                                            <td><span class="badge excellent">Excellent</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="metric-name">Hip-Shoulder Separation</td>
+                                            <td class="metric-value">38°</td>
+                                            <td class="metric-accuracy">± 4°</td>
+                                            <td><span class="badge good">Good</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="metric-name">Shoulder Layback (ER)</td>
+                                            <td class="metric-value">174°</td>
+                                            <td class="metric-accuracy">± 5°</td>
+                                            <td><span class="badge excellent">Excellent</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="metric-name">Trunk Lateral Tilt</td>
+                                            <td class="metric-value">22°</td>
+                                            <td class="metric-accuracy">± 3°</td>
+                                            <td><span class="badge good">Good</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="metric-name">Lead Leg Knee Flexion @ FS</td>
+                                            <td class="metric-value">46°</td>
+                                            <td class="metric-accuracy">± 2°</td>
+                                            <td><span class="badge moderate">Moderate</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="metric-name">Elbow Flexion (Cocking)</td>
+                                            <td class="metric-value">94°</td>
+                                            <td class="metric-accuracy">± 5°</td>
+                                            <td><span class="badge moderate">Monitor</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div id="velocityTab" class="tab-content">
+                            <div class="table-responsive">
+                                <table class="metrics-table" aria-label="Velocity metrics">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Metric</th>
+                                            <th scope="col">Value</th>
+                                            <th scope="col">Accuracy</th>
+                                            <th scope="col">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="metric-name">Pelvis Rotation Velocity</td>
+                                            <td class="metric-value">680 °/sec</td>
+                                            <td class="metric-accuracy">± 50</td>
+                                            <td><span class="badge good">Good</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="metric-name">Torso Rotation Velocity</td>
+                                            <td class="metric-value">1050 °/sec</td>
+                                            <td class="metric-accuracy">± 75</td>
+                                            <td><span class="badge excellent">Excellent</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="metric-name">Shoulder IR Velocity</td>
+                                            <td class="metric-value">4400 °/sec</td>
+                                            <td class="metric-accuracy">± 200</td>
+                                            <td><span class="badge excellent">Excellent</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="metric-name">Elbow Extension Velocity</td>
+                                            <td class="metric-value">2300 °/sec</td>
+                                            <td class="metric-accuracy">± 150</td>
+                                            <td><span class="badge excellent">Excellent</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="metric-name">Forearm Pronation Velocity</td>
+                                            <td class="metric-value">1800 °/sec</td>
+                                            <td class="metric-accuracy">± 100</td>
+                                            <td><span class="badge excellent">Excellent</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="metric-name">Hand Speed at Release</td>
+                                            <td class="metric-value">64 MPH</td>
+                                            <td class="metric-accuracy">± 2 MPH</td>
+                                            <td><span class="badge good">Good</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div id="ballTab" class="tab-content">
+                            <div class="table-responsive">
+                                <table class="metrics-table" aria-label="Ball data metrics">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Metric</th>
+                                            <th scope="col">Value</th>
+                                            <th scope="col">Accuracy</th>
+                                            <th scope="col">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="metric-name">Ball Velocity</td>
+                                            <td class="metric-value">89.4 MPH</td>
+                                            <td class="metric-accuracy">± 0.5</td>
+                                            <td><span class="badge excellent">Excellent</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="metric-name">Spin Rate</td>
+                                            <td class="metric-value">2250 RPM</td>
+                                            <td class="metric-accuracy">± 100</td>
+                                            <td><span class="badge excellent">Excellent</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="metric-name">Spin Efficiency</td>
+                                            <td class="metric-value">94%</td>
+                                            <td class="metric-accuracy">± 3%</td>
+                                            <td><span class="badge excellent">Excellent</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="metric-name">Spin Axis</td>
+                                            <td class="metric-value">1:15 Tilt</td>
+                                            <td class="metric-accuracy">± 15 min</td>
+                                            <td><span class="badge good">Good</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="metric-name">Horizontal Break</td>
+                                            <td class="metric-value">8 inches</td>
+                                            <td class="metric-accuracy">± 2 in</td>
+                                            <td><span class="badge good">Good</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="metric-name">Vertical Break (IVB)</td>
+                                            <td class="metric-value">16 inches</td>
+                                            <td class="metric-accuracy">± 2 in</td>
+                                            <td><span class="badge excellent">Strong</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <!-- Right Column -->
+            <aside class="right-column">
+                <!-- Overall Score Gauge -->
+                <article class="card animate-in delay-2">
+                    <header class="card-header">
+                        <h2 class="card-title">
+                            <span class="card-title-icon" style="background: rgba(139,92,246,0.15);">🏆</span>
+                            Overall Score
+                        </h2>
+                    </header>
+                    <div class="card-body">
+                        <div class="gauge-container">
+                            <svg class="gauge-svg" viewBox="0 0 200 120" aria-label="Overall score gauge showing 87%">
+                                <path class="gauge-bg" d="M20 100 A80 80 0 0 1 180 100"></path>
+                                <path class="gauge-fill" id="gaugeFill" d="M20 100 A80 80 0 0 1 180 100" stroke="url(#gaugeGradient)" style="stroke-dasharray: 251; stroke-dashoffset: 251;"></path>
+                                <defs>
+                                    <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                        <stop offset="0%" stop-color="#3B82F6"/>
+                                        <stop offset="100%" stop-color="#10B981"/>
+                                    </linearGradient>
+                                </defs>
+                                <text class="gauge-text" x="100" y="90" id="gaugeText">0%</text>
+                                <text class="gauge-label" x="100" y="110">Mechanical Index</text>
+                            </svg>
+                        </div>
+                        <div class="progress-item">
+                            <div class="progress-label">
+                                <span class="progress-name">Energy Transfer</span>
+                                <span class="progress-value">88%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill green" style="width: 0%;" data-width="88%"></div>
+                            </div>
+                        </div>
+                        <div class="progress-item">
+                            <div class="progress-label">
+                                <span class="progress-name">Release Stability</span>
+                                <span class="progress-value">92%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill green" style="width: 0%;" data-width="92%"></div>
+                            </div>
+                        </div>
+                        <div class="progress-item">
+                            <div class="progress-label">
+                                <span class="progress-name">Stride Consistency</span>
+                                <span class="progress-value">84%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill yellow" style="width: 0%;" data-width="84%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Pitch Timeline -->
+                <article class="card animate-in delay-3">
+                    <header class="card-header">
+                        <h2 class="card-title">
+                            <span class="card-title-icon" style="background: rgba(236,72,153,0.15);">⏱️</span>
+                            Pitch Timeline
+                        </h2>
+                    </header>
+                    <div class="card-body">
+                        <div class="timeline" role="list">
+                            <div class="timeline-item" role="listitem">
+                                <div class="timeline-time">00:04.15</div>
+                                <div class="timeline-title">First Movement</div>
+                            </div>
+                            <div class="timeline-item" role="listitem">
+                                <div class="timeline-time">00:05.22</div>
+                                <div class="timeline-title">Peak Knee Lift</div>
+                            </div>
+                            <div class="timeline-item" role="listitem">
+                                <div class="timeline-time">00:05.98</div>
+                                <div class="timeline-title">Foot Strike</div>
+                            </div>
+                            <div class="timeline-item" role="listitem">
+                                <div class="timeline-time">00:06.12</div>
+                                <div class="timeline-title">Max External Rotation</div>
+                            </div>
+                            <div class="timeline-item" role="listitem">
+                                <div class="timeline-time">00:06.24</div>
+                                <div class="timeline-title">Ball Release</div>
+                            </div>
+                            <div class="timeline-item" role="listitem">
+                                <div class="timeline-time">00:06.48</div>
+                                <div class="timeline-title">Max Trunk Flexion</div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Player Profile -->
+                <article class="card animate-in delay-4">
+                    <header class="card-header">
+                        <h2 class="card-title">
+                            <span class="card-title-icon" style="background: rgba(59,130,246,0.15);">👤</span>
+                            Player Profile
+                        </h2>
+                    </header>
+                    <div class="card-body">
+                        <div class="profile-grid">
+                            <div class="profile-item">
+                                <div class="profile-label">Age</div>
+                                <div class="profile-value">21</div>
+                            </div>
+                            <div class="profile-item">
+                                <div class="profile-label">Height</div>
+                                <div class="profile-value">6'2"</div>
+                            </div>
+                            <div class="profile-item">
+                                <div class="profile-label">Weight</div>
+                                <div class="profile-value">197 lbs</div>
+                            </div>
+                            <div class="profile-item">
+                                <div class="profile-label">Wingspan</div>
+                                <div class="profile-value">76 in</div>
+                            </div>
+                            <div class="profile-item">
+                                <div class="profile-label">Experience</div>
+                                <div class="profile-value">12 yrs</div>
+                            </div>
+                            <div class="profile-item">
+                                <div class="profile-label">Pitch Type</div>
+                                <div class="profile-value">Fastball</div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </aside>
+        </div>
+
+        <!-- Full Width Sections -->
+        <div class="main-grid" style="margin-top: 25px;">
+            <!-- Risk & Signal Suite -->
+            <article class="card full-width animate-in">
+                <header class="card-header">
+                    <h2 class="card-title">
+                        <span class="card-title-icon" style="background: rgba(239,68,68,0.15);">🔍</span>
+                        Pitcher State & Risk Signal Suite
+                    </h2>
+                </header>
+                <div class="card-body">
+                    <div class="signal-grid">
+                        <div class="signal-card">
+                            <div class="signal-header">
+                                <span class="signal-title">Mechanical Integrity Index</span>
+                                <span class="badge moderate">Moderate</span>
+                            </div>
+                            <div class="signal-body">
+                                <p>Energy transfer is ~85-90% efficient. Slight early hip rotation limits max velocity separation. Elbow cocking angle >90° places increased stress on UCL.</p>
+                            </div>
+                        </div>
+                        <div class="signal-card">
+                            <div class="signal-header">
+                                <span class="signal-title">Fatigue & Degradation Signal</span>
+                                <span class="badge excellent">None</span>
+                            </div>
+                            <div class="signal-body">
+                                <p>No velocity degradation detected. Torso rotation consistent across sample. No posture sag or release drift observed.</p>
+                            </div>
+                        </div>
+                        <div class="signal-card">
+                            <div class="signal-header">
+                                <span class="signal-title">Consistency Volatility Score</span>
+                                <span class="badge stable">Stable</span>
+                            </div>
+                            <div class="signal-body">
+                                <p>Stride length shows ~4% variance (highest). Arm slot, knee lift, and max ER show <2% variance. Within acceptable tolerances.</p>
+                            </div>
+                        </div>
+                        <div class="signal-card">
+                            <div class="signal-header">
+                                <span class="signal-title">Cognitive Load Indicator</span>
+                                <span class="badge excellent">Low</span>
+                            </div>
+                            <div class="signal-body">
+                                <p>Rhythmic and fluid tempo. Time from first movement to peak knee lift consistent within 0.1s. No hesitation or micro-adjustments.</p>
+                            </div>
+                        </div>
+                        <div class="signal-card">
+                            <div class="signal-header">
+                                <span class="signal-title">Regime Shift Alert</span>
+                                <span class="badge excellent">Inactive</span>
+                            </div>
+                            <div class="signal-body">
+                                <p>No mechanical regime shift detected. Operating within single, stable mechanical pattern throughout the session.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Summary & Recommendations -->
+            <article class="card full-width animate-in">
+                <header class="card-header">
+                    <h2 class="card-title">
+                        <span class="card-title-icon" style="background: rgba(16,185,129,0.15);">💡</span>
+                        Summary & Key Insights
+                    </h2>
+                </header>
+                <div class="card-body">
+                    <div class="summary-box">
+                        <p><strong>Overall Assessment:</strong> Hayden Tarsia displays a repeatable, college-level delivery with high consistency in the upper half (arm path/slot) but slight variability in the lower half (stride length/hip timing). The delivery is mechanically sound with excellent spin characteristics.</p>
+                    </div>
+                    <ul class="bullet-list">
+                        <li>
+                            <span class="bullet-dot green"></span>
+                            <span><strong>Strength:</strong> Excellent shoulder layback (174°) enables elite "whip" action and velocity potential</span>
+                        </li>
+                        <li>
+                            <span class="bullet-dot green"></span>
+                            <span><strong>Strength:</strong> High spin efficiency (94%) with strong vertical break (16 in) creates riding fastball profile</span>
+                        </li>
+                        <li>
+                            <span class="bullet-dot green"></span>
+                            <span><strong>Strength:</strong> Excellent release point consistency (<2" variance) indicates strong proprioception</span>
+                        </li>
+                        <li>
+                            <span class="bullet-dot yellow"></span>
+                            <span><strong>Watch:</strong> Early hip-shoulder separation (12°) causes minor elastic energy leak - focus on hip delay drills</span>
+                        </li>
+                        <li>
+                            <span class="bullet-dot yellow"></span>
+                            <span><strong>Watch:</strong> Stride length drifts from 88% to 84-85% during session - monitor leg fatigue and conditioning</span>
+                        </li>
+                        <li>
+                            <span class="bullet-dot blue"></span>
+                            <span><strong>Note:</strong> Elbow cocking angle >90° is common velocity enhancer but warrants UCL stress monitoring</span>
+                        </li>
+                    </ul>
+                </div>
+            </article>
+        </div>
+
+        <footer class="footer">
+            <p>Pitcher Predictive Analysis Report • Generated for Hayden Tarsia • College Level Assessment</p>
+        </footer>
+    </main>
+
+    <script>
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            initDashboard();
+            initCharts();
+            initProgressBars();
+            initGauge();
+            initIntersectionObserver();
+        });
+
+        // ==================== DASHBOARD ANIMATIONS ====================
+        function animateValue(elementId, start, end, suffix = '', duration = 1500) {
+            const element = document.getElementById(elementId);
+            if (!element) return;
+            
+            const startTime = performance.now();
+            
+            function update(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const easeOut = 1 - Math.pow(1 - progress, 3);
+                
+                let current;
+                if (typeof end === 'number') {
+                    current = (start + (end - start) * easeOut).toFixed(end % 1 !== 0 ? 1 : 0);
+                } else {
+                    current = end;
+                }
+                
+                element.textContent = current + suffix;
+                
+                if (progress < 1) {
+                    requestAnimationFrame(update);
+                }
+            }
+            
+            requestAnimationFrame(update);
+        }
+
+        function initDashboard() {
+            setTimeout(() => {
+                animateValue('velocityVal', 0, 89.4, ' MPH');
+                animateValue('spinVal', 0, 2250, ' RPM');
+                animateValue('efficiencyVal', 0, 94, '%');
+                animateValue('consistencyVal', 0, 92, '%');
+                animateValue('releaseVal', 0, 6.0, ' ft');
+            }, 300);
+        }
+
+        // ==================== CHARTS ====================
+        function initCharts() {
+            // Radar Chart
+            const radarCtx = document.getElementById('radarChart');
+            if (radarCtx) {
+                new Chart(radarCtx, {
+                    type: 'radar',
+                    data: {
+                        labels: ['Stride Length', 'Hip-Shoulder Sep', 'Shoulder Layback', 'Arm Speed', 'Release Stability', 'Spin Efficiency'],
+                        datasets: [{
+                            label: 'Current',
+                            data: [88, 76, 96, 92, 95, 94],
+                            backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                            borderColor: '#3B82F6',
+                            borderWidth: 2,
+                            pointBackgroundColor: '#3B82F6',
+                            pointBorderColor: '#fff',
+                            pointHoverRadius: 8
+                        }, {
+                            label: 'Elite Target',
+                            data: [90, 85, 95, 95, 95, 95],
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            borderColor: '#10B981',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            pointBackgroundColor: '#10B981',
+                            pointBorderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            r: {
+                                beginAtZero: true,
+                                max: 100,
+                                ticks: { stepSize: 20, font: { size: 10 } },
+                                pointLabels: { font: { size: 11, weight: '500' } }
+                            }
+                        },
+                        plugins: {
+                            legend: { position: 'bottom', labels: { font: { size: 12 }, usePointStyle: true } }
+                        },
+                        animation: { duration: 1500, easing: 'easeOutQuart' }
+                    }
+                });
+            }
+
+            // Bar Chart
+            const barCtx = document.getElementById('barChart');
+            if (barCtx) {
+                new Chart(barCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Pelvis\nRotation', 'Torso\nRotation', 'Shoulder\nIR', 'Elbow\nExtension', 'Forearm\nPronation'],
+                        datasets: [{
+                            label: 'Angular Velocity (normalized)',
+                            data: [68, 85, 88, 77, 72],
+                            backgroundColor: [
+                                'rgba(59, 130, 246, 0.8)',
+                                'rgba(16, 185, 129, 0.8)',
+                                'rgba(16, 185, 129, 0.8)',
+                                'rgba(59, 130, 246, 0.8)',
+                                'rgba(59, 130, 246, 0.8)'
+                            ],
+                            borderRadius: 8,
+                            borderSkipped: false
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { beginAtZero: true, max: 100, grid: { color: 'rgba(0,0,0,0.05)' } },
+                            x: { grid: { display: false } }
+                        },
+                        plugins: { legend: { display: false } },
+                        animation: { duration: 1500, easing: 'easeOutQuart' }
+                    }
+                });
+            }
+
+            // Line Chart - Kinetic Chain
+            const lineCtx = document.getElementById('lineChart');
+            if (lineCtx) {
+                new Chart(lineCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Wind-up', 'Leg Lift', 'Stride', 'Foot Strike', 'Arm Cocking', 'Acceleration', 'Release', 'Follow-through'],
+                        datasets: [{
+                            label: 'Energy Transfer',
+                            data: [100, 98, 95, 92, 90, 88, 89, 85],
+                            borderColor: '#3B82F6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 6,
+                            pointHoverRadius: 10,
+                            pointBackgroundColor: '#3B82F6',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2
+                        }, {
+                            label: 'Optimal',
+                            data: [100, 99, 97, 95, 93, 91, 90, 88],
+                            borderColor: '#10B981',
+                            backgroundColor: 'transparent',
+                            borderWidth: 2,
+                            borderDash: [8, 4],
+                            tension: 0.4,
+                            pointRadius: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                min: 80,
+                                max: 100,
+                                title: { display: true, text: 'Efficiency %', font: { size: 12, weight: '500' } },
+                                grid: { color: 'rgba(0,0,0,0.05)' }
+                            },
+                            x: {
+                                title: { display: true, text: 'Pitching Phase', font: { size: 12, weight: '500' } },
+                                grid: { display: false }
+                            }
+                        },
+                        plugins: {
+                            legend: { position: 'bottom', labels: { font: { size: 12 }, usePointStyle: true } },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.dataset.label + ': ' + context.parsed.y + '%';
+                                    }
+                                }
+                            }
+                        },
+                        animation: { duration: 2000, easing: 'easeOutQuart' }
+                    }
+                });
+            }
+        }
+
+        // ==================== GAUGE ====================
+        function initGauge() {
+            setTimeout(() => {
+                const gaugeFill = document.getElementById('gaugeFill');
+                const gaugeText = document.getElementById('gaugeText');
+                const targetValue = 87;
+                const maxOffset = 251;
+                const targetOffset = maxOffset - (maxOffset * targetValue / 100);
+                
+                if (gaugeFill) {
+                    gaugeFill.style.strokeDashoffset = targetOffset;
+                }
+                
+                // Animate text
+                let current = 0;
+                const duration = 1500;
+                const startTime = performance.now();
+                
+                function animateGaugeText(currentTime) {
+                    const elapsed = currentTime - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    const easeOut = 1 - Math.pow(1 - progress, 3);
+                    current = Math.round(targetValue * easeOut);
+                    
+                    if (gaugeText) {
+                        gaugeText.textContent = current + '%';
+                    }
+                    
+                    if (progress < 1) {
+                        requestAnimationFrame(animateGaugeText);
+                    }
+                }
+                
+                requestAnimationFrame(animateGaugeText);
+            }, 500);
+        }
+
+        // ==================== PROGRESS BARS ====================
+        function initProgressBars() {
+            setTimeout(() => {
+                document.querySelectorAll('.progress-fill').forEach(bar => {
+                    const width = bar.dataset.width;
+                    if (width) {
+                        bar.style.width = width;
+                    }
+                });
+            }, 800);
+        }
+
+        // ==================== TAB SWITCHING ====================
+        function switchChartTab(tabName) {
+            document.querySelectorAll('#radarTab, #barTab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            
+            // Update tab buttons
+            event.target.parentElement.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+                btn.setAttribute('aria-selected', 'false');
+            });
+            event.target.classList.add('active');
+            event.target.setAttribute('aria-selected', 'true');
+        }
+
+        function switchMetricTab(tabName) {
+            document.querySelectorAll('#kinematicTab, #velocityTab, #ballTab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            
+            event.target.parentElement.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+                btn.setAttribute('aria-selected', 'false');
+            });
+            event.target.classList.add('active');
+            event.target.setAttribute('aria-selected', 'true');
+        }
+
+        // ==================== INTERSECTION OBSERVER ====================
+        function initIntersectionObserver() {
+            const observerOptions = {
+                threshold: 0.1,
+                rootMargin: '0px 0px -50px 0px'
+            };
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.opacity = '1';
+                        entry.target.style.transform = 'translateY(0)';
+                    }
+                });
+            }, observerOptions);
+
+            document.querySelectorAll('.signal-card, .profile-item, .timeline-item').forEach(el => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(20px)';
+                el.style.transition = 'all 0.5s ease';
+                observer.observe(el);
+            });
+        }
+
+        // ==================== KEYBOARD ACCESSIBILITY ====================
+        document.querySelectorAll('.dash-card').forEach(card => {
+            card.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    card.click();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

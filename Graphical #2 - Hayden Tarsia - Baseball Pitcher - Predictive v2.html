@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hayden Tarsia | Pitcher Analytics Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0f172a;
+            --accent: #f97316;
+            --accent-glow: rgba(249, 115, 22, 0.3);
+            --success: #22c55e;
+            --warning: #eab308;
+            --surface: #1e293b;
+            --surface-elevated: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+        }
+        
+        * {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        
+        .font-display {
+            font-family: 'Bebas Neue', sans-serif;
+        }
+        
+        body {
+            background: var(--primary);
+            color: var(--text-primary);
+        }
+        
+        .gradient-mesh {
+            background: 
+                radial-gradient(ellipse at 20% 0%, rgba(249, 115, 22, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 100%, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
+                var(--primary);
+        }
+        
+        .card {
+            background: var(--surface);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+        }
+        
+        .card-elevated {
+            background: var(--surface-elevated);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        
+        .metric-card {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent), #fb923c);
+        }
+        
+        .glow-accent {
+            box-shadow: 0 0 40px var(--accent-glow);
+        }
+        
+        .stat-ring {
+            stroke-dasharray: 283;
+            stroke-dashoffset: 283;
+            animation: fill-ring 1.5s ease-out forwards;
+        }
+        
+        @keyframes fill-ring {
+            to { stroke-dashoffset: var(--offset); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.6s ease-out forwards;
+            opacity: 0;
+        }
+        
+        .fade-in-delay-1 { animation-delay: 0.1s; }
+        .fade-in-delay-2 { animation-delay: 0.2s; }
+        .fade-in-delay-3 { animation-delay: 0.3s; }
+        .fade-in-delay-4 { animation-delay: 0.4s; }
+        
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+        
+        .slide-up {
+            animation: slideUp 0.5s ease-out forwards;
+            transform: translateY(20px);
+            opacity: 0;
+        }
+        
+        @keyframes slideUp {
+            to { 
+                transform: translateY(0); 
+                opacity: 1;
+            }
+        }
+        
+        .table-row-hover:hover {
+            background: rgba(249, 115, 22, 0.1);
+        }
+        
+        .search-input:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px var(--accent);
+        }
+        
+        .sort-btn:hover {
+            color: var(--accent);
+        }
+        
+        .sort-btn.active {
+            color: var(--accent);
+        }
+        
+        .tab-btn {
+            transition: all 0.2s ease;
+        }
+        
+        .tab-btn.active {
+            background: var(--accent);
+            color: white;
+        }
+        
+        .progress-bar {
+            background: linear-gradient(90deg, #f97316, #fb923c);
+            transition: width 1s ease-out;
+        }
+        
+        .risk-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .risk-low {
+            background: rgba(34, 197, 94, 0.15);
+            color: #4ade80;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+        
+        .risk-moderate {
+            background: rgba(234, 179, 8, 0.15);
+            color: #fde047;
+            border: 1px solid rgba(234, 179, 8, 0.3);
+        }
+        
+        .tooltip {
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        
+        .tooltip-trigger:hover .tooltip {
+            visibility: visible;
+            opacity: 1;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: var(--surface);
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: var(--surface-elevated);
+            border-radius: 3px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        
+        @media (max-width: 768px) {
+            .hero-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body class="gradient-mesh min-h-screen">
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 bg-slate-900/80 backdrop-blur-xl border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="font-display text-2xl tracking-wide text-white">PITCHLAB</span>
+                        <span class="text-xs text-slate-400 block -mt-1">Analytics Suite</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span class="text-sm text-slate-400 hidden sm:block">Predictive Analysis v2.0</span>
+                    <div class="h-8 w-px bg-slate-700 hidden sm:block"></div>
+                    <span class="px-3 py-1 rounded-full bg-green-500/10 text-green-400 text-xs font-medium border border-green-500/20">
+                        ● Live Data
+                    </span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Hero Section -->
+        <section class="mb-10 fade-in" aria-labelledby="player-name">
+            <div class="card rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-64 h-64 bg-gradient-to-bl from-orange-500/10 to-transparent rounded-full -translate-y-1/2 translate-x-1/2"></div>
+                
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 relative">
+                    <div class="flex items-center gap-5">
+                        <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-slate-700 to-slate-800 flex items-center justify-center border border-slate-600/50 shadow-xl">
+                            <span class="font-display text-4xl sm:text-5xl text-orange-500">HT</span>
+                        </div>
+                        <div>
+                            <h1 id="player-name" class="font-display text-4xl sm:text-5xl tracking-wide text-white mb-1">HAYDEN TARSIA</h1>
+                            <div class="flex flex-wrap items-center gap-3 text-slate-400 text-sm">
+                                <span class="flex items-center gap-1.5">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                                    </svg>
+                                    21 years old
+                                </span>
+                                <span class="w-1 h-1 rounded-full bg-slate-600"></span>
+                                <span>RHP</span>
+                                <span class="w-1 h-1 rounded-full bg-slate-600"></span>
+                                <span>6'2" / 197 lbs</span>
+                                <span class="w-1 h-1 rounded-full bg-slate-600"></span>
+                                <span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 font-medium">College Level</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-wrap gap-3">
+                        <div class="px-4 py-2 rounded-xl bg-slate-800/80 border border-slate-700/50">
+                            <span class="text-xs text-slate-500 uppercase tracking-wider">Experience</span>
+                            <p class="text-lg font-semibold text-white">12 Years</p>
+                        </div>
+                        <div class="px-4 py-2 rounded-xl bg-slate-800/80 border border-slate-700/50">
+                            <span class="text-xs text-slate-500 uppercase tracking-wider">Wingspan</span>
+                            <p class="text-lg font-semibold text-white">76"</p>
+                        </div>
+                        <div class="px-4 py-2 rounded-xl bg-slate-800/80 border border-slate-700/50">
+                            <span class="text-xs text-slate-500 uppercase tracking-wider">Primary Pitch</span>
+                            <p class="text-lg font-semibold text-orange-400">Fastball</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- KPI Cards -->
+        <section class="mb-10" aria-label="Key Performance Indicators">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 hero-stats">
+                <!-- Velocity -->
+                <article class="card metric-card rounded-2xl p-5 fade-in fade-in-delay-1" aria-label="Pitch Velocity">
+                    <div class="flex items-start justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center">
+                            <svg class="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                        </div>
+                        <span class="text-xs font-medium text-green-400 flex items-center gap-1">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
+                            </svg>
+                            +2.1%
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400 uppercase tracking-wider mb-1">Velocity</p>
+                    <p class="font-display text-4xl text-white">89.4 <span class="text-lg text-slate-500">MPH</span></p>
+                    <div class="mt-3 h-1.5 rounded-full bg-slate-700 overflow-hidden">
+                        <div class="progress-bar h-full rounded-full" style="width: 89%"></div>
+                    </div>
+                </article>
+
+                <!-- Spin Rate -->
+                <article class="card metric-card rounded-2xl p-5 fade-in fade-in-delay-2" aria-label="Spin Rate">
+                    <div class="flex items-start justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
+                            <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                        </div>
+                        <span class="text-xs font-medium text-green-400 flex items-center gap-1">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
+                            </svg>
+                            +4.2%
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400 uppercase tracking-wider mb-1">Spin Rate</p>
+                    <p class="font-display text-4xl text-white">2250 <span class="text-lg text-slate-500">RPM</span></p>
+                    <div class="mt-3 h-1.5 rounded-full bg-slate-700 overflow-hidden">
+                        <div class="progress-bar h-full rounded-full" style="width: 78%; background: linear-gradient(90deg, #3b82f6, #60a5fa);"></div>
+                    </div>
+                </article>
+
+                <!-- Spin Efficiency -->
+                <article class="card metric-card rounded-2xl p-5 fade-in fade-in-delay-3" aria-label="Spin Efficiency">
+                    <div class="flex items-start justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center">
+                            <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <span class="text-xs font-medium text-slate-400">Elite</span>
+                    </div>
+                    <p class="text-xs text-slate-400 uppercase tracking-wider mb-1">Spin Efficiency</p>
+                    <p class="font-display text-4xl text-white">94<span class="text-lg text-slate-500">%</span></p>
+                    <div class="mt-3 h-1.5 rounded-full bg-slate-700 overflow-hidden">
+                        <div class="progress-bar h-full rounded-full" style="width: 94%; background: linear-gradient(90deg, #22c55e, #4ade80);"></div>
+                    </div>
+                </article>
+
+                <!-- Mechanical Consistency -->
+                <article class="card metric-card rounded-2xl p-5 fade-in fade-in-delay-4" aria-label="Mechanical Consistency">
+                    <div class="flex items-start justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center">
+                            <svg class="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                            </svg>
+                        </div>
+                        <span class="text-xs font-medium text-green-400">Stable</span>
+                    </div>
+                    <p class="text-xs text-slate-400 uppercase tracking-wider mb-1">Consistency Score</p>
+                    <p class="font-display text-4xl text-white">87<span class="text-lg text-slate-500">/100</span></p>
+                    <div class="mt-3 h-1.5 rounded-full bg-slate-700 overflow-hidden">
+                        <div class="progress-bar h-full rounded-full" style="width: 87%; background: linear-gradient(90deg, #a855f7, #c084fc);"></div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- Charts Row -->
+        <section class="grid lg:grid-cols-2 gap-6 mb-10" aria-label="Performance Charts">
+            <!-- Kinematic Velocities Chart -->
+            <div class="card rounded-2xl p-6 slide-up" style="animation-delay: 0.2s;">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-lg font-semibold text-white">Kinematic Velocities</h2>
+                        <p class="text-sm text-slate-400">Angular velocity measurements (deg/sec)</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="tab-btn active px-3 py-1 rounded-lg text-sm font-medium transition" onclick="updateChart('bar')">Bar</button>
+                        <button class="tab-btn px-3 py-1 rounded-lg text-sm font-medium text-slate-400 hover:text-white transition" onclick="updateChart('line')">Line</button>
+                    </div>
+                </div>
+                <div class="h-64">
+                    <canvas id="kinematicsChart" role="img" aria-label="Chart showing kinematic velocities including pelvis rotation, torso rotation, elbow extension, shoulder internal rotation, and forearm pronation"></canvas>
+                </div>
+            </div>
+
+            <!-- Pitch Movement Chart -->
+            <div class="card rounded-2xl p-6 slide-up" style="animation-delay: 0.3s;">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-lg font-semibold text-white">Pitch Movement Profile</h2>
+                        <p class="text-sm text-slate-400">Horizontal vs Vertical break (inches)</p>
+                    </div>
+                </div>
+                <div class="h-64">
+                    <canvas id="movementChart" role="img" aria-label="Scatter chart showing pitch movement with horizontal and vertical break measurements"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Risk Assessment & Timeline -->
+        <section class="grid lg:grid-cols-3 gap-6 mb-10" aria-label="Risk Assessment">
+            <!-- Risk Signal Suite -->
+            <div class="lg:col-span-2 card rounded-2xl p-6 slide-up" style="animation-delay: 0.4s;">
+                <h2 class="text-lg font-semibold text-white mb-6">Pitcher State & Risk Signal Suite</h2>
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <!-- MII -->
+                    <div class="card-elevated rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-sm font-medium text-slate-300">Mechanical Integrity Index</span>
+                            <span class="risk-indicator risk-moderate">Moderate</span>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">Energy transfer ~85-90% efficient. Slight elbow cocking (>90°) places increased stress on UCL.</p>
+                    </div>
+                    
+                    <!-- FDS -->
+                    <div class="card-elevated rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-sm font-medium text-slate-300">Fatigue & Degradation Signal</span>
+                            <span class="risk-indicator risk-low">None</span>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">No velocity degradation. Release point remains clustered. No posture sag detected.</p>
+                    </div>
+                    
+                    <!-- CVS -->
+                    <div class="card-elevated rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-sm font-medium text-slate-300">Consistency Volatility Score</span>
+                            <span class="risk-indicator risk-low">Stable</span>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">Stride length shows ~4% variance. Critical metrics (Arm Slot, Knee Lift) show &lt;2% variance.</p>
+                    </div>
+                    
+                    <!-- CHI -->
+                    <div class="card-elevated rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-sm font-medium text-slate-300">Cognitive Load Indicator</span>
+                            <span class="risk-indicator risk-low">Low</span>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">Rhythmic and fluid tempo. No re-gripping or balance checks. Lead leg blocks efficiently.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Delivery Timeline -->
+            <div class="card rounded-2xl p-6 slide-up" style="animation-delay: 0.5s;">
+                <h2 class="text-lg font-semibold text-white mb-6">Delivery Timeline</h2>
+                <div class="space-y-4 relative">
+                    <div class="absolute left-[11px] top-3 bottom-3 w-0.5 bg-gradient-to-b from-orange-500 via-orange-500/50 to-slate-700"></div>
+                    
+                    <div class="flex items-start gap-4 relative">
+                        <div class="w-6 h-6 rounded-full bg-orange-500 flex items-center justify-center z-10 shrink-0">
+                            <span class="text-[10px] font-bold text-white">1</span>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-white">First Movement</p>
+                            <p class="text-xs text-slate-400">00:04.15</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start gap-4 relative">
+                        <div class="w-6 h-6 rounded-full bg-orange-500/80 flex items-center justify-center z-10 shrink-0">
+                            <span class="text-[10px] font-bold text-white">2</span>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-white">Peak Knee Lift</p>
+                            <p class="text-xs text-slate-400">00:05.22</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start gap-4 relative">
+                        <div class="w-6 h-6 rounded-full bg-orange-500/60 flex items-center justify-center z-10 shrink-0">
+                            <span class="text-[10px] font-bold text-white">3</span>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-white">Foot Strike</p>
+                            <p class="text-xs text-slate-400">00:05.98</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start gap-4 relative">
+                        <div class="w-6 h-6 rounded-full bg-slate-600 flex items-center justify-center z-10 shrink-0">
+                            <span class="text-[10px] font-bold text-white">4</span>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-white">Max External Rotation</p>
+                            <p class="text-xs text-slate-400">00:06.12</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start gap-4 relative">
+                        <div class="w-6 h-6 rounded-full bg-slate-600 flex items-center justify-center z-10 shrink-0">
+                            <span class="text-[10px] font-bold text-white">5</span>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-white">Ball Release</p>
+                            <p class="text-xs text-slate-400">00:06.24</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start gap-4 relative">
+                        <div class="w-6 h-6 rounded-full bg-slate-700 flex items-center justify-center z-10 shrink-0">
+                            <span class="text-[10px] font-bold text-white">6</span>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-white">Max Trunk Flexion</p>
+                            <p class="text-xs text-slate-400">00:06.48</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Data Table -->
+        <section class="card rounded-2xl p-6 mb-10 slide-up" style="animation-delay: 0.6s;" aria-labelledby="metrics-table-title">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h2 id="metrics-table-title" class="text-lg font-semibold text-white">Complete Metrics Database</h2>
+                    <p class="text-sm text-slate-400">All extracted biomechanical measurements</p>
+                </div>
+                <div class="relative">
+                    <input 
+                        type="search" 
+                        id="tableSearch" 
+                        class="search-input w-full sm:w-64 pl-10 pr-4 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white placeholder-slate-500 text-sm"
+                        placeholder="Search metrics..."
+                        aria-label="Search metrics table"
+                    >
+                    <svg class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </div>
+            </div>
+            
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full" role="table" aria-describedby="metrics-table-title">
+                    <thead>
+                        <tr class="border-b border-slate-700">
+                            <th class="text-left py-3 px-4">
+                                <button class="sort-btn flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wider hover:text-orange-400 transition" data-sort="metric" aria-label="Sort by metric name">
+                                    Metric
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>
+                                    </svg>
+                                </button>
+                            </th>
+                            <th class="text-left py-3 px-4">
+                                <button class="sort-btn flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wider hover:text-orange-400 transition" data-sort="value" aria-label="Sort by value">
+                                    Value
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>
+                                    </svg>
+                                </button>
+                            </th>
+                            <th class="text-left py-3 px-4">
+                                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Accuracy</span>
+                            </th>
+                            <th class="text-left py-3 px-4 hidden md:table-cell">
+                                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Category</span>
+                            </th>
+                            <th class="text-left py-3 px-4 hidden lg:table-cell">
+                                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Observation</span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="metricsTableBody">
+                        <!-- Populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="flex items-center justify-between mt-4 pt-4 border-t border-slate-700">
+                <p class="text-sm text-slate-400" id="tableInfo">Showing all metrics</p>
+                <div class="flex gap-2">
+                    <button id="prevPage" class="px-3 py-1 rounded-lg bg-slate-800 text-slate-400 text-sm font-medium hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition" disabled aria-label="Previous page">
+                        Previous
+                    </button>
+                    <button id="nextPage" class="px-3 py-1 rounded-lg bg-slate-800 text-slate-400 text-sm font-medium hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition" aria-label="Next page">
+                        Next
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Consistency Analysis -->
+        <section class="card rounded-2xl p-6 slide-up" style="animation-delay: 0.7s;" aria-labelledby="consistency-title">
+            <h2 id="consistency-title" class="text-lg font-semibold text-white mb-6">Mechanical Consistency Analysis</h2>
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="card-elevated rounded-xl p-5">
+                    <div class="flex items-center gap-3 mb-4">
+                        <svg class="w-8 h-8 text-orange-500" viewBox="0 0 100 100" aria-hidden="true">
+                            <circle cx="50" cy="50" r="45" fill="none" stroke="#334155" stroke-width="8"/>
+                            <circle cx="50" cy="50" r="45" fill="none" stroke="#f97316" stroke-width="8" 
+                                    class="stat-ring" style="--offset: 42;"
+                                    stroke-linecap="round" transform="rotate(-90 50 50)"/>
+                        </svg>
+                        <div>
+                            <p class="text-2xl font-bold text-white">85%</p>
+                            <p class="text-xs text-slate-400">Score</p>
+                        </div>
+                    </div>
+                    <h3 class="text-sm font-semibold text-white mb-1">Kinetic Chain Sequencing</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">Moderate-High consistency. Minor hip timing variance on later pitches.</p>
+                </div>
+                
+                <div class="card-elevated rounded-xl p-5">
+                    <div class="flex items-center gap-3 mb-4">
+                        <svg class="w-8 h-8 text-green-500" viewBox="0 0 100 100" aria-hidden="true">
+                            <circle cx="50" cy="50" r="45" fill="none" stroke="#334155" stroke-width="8"/>
+                            <circle cx="50" cy="50" r="45" fill="none" stroke="#22c55e" stroke-width="8" 
+                                    class="stat-ring" style="--offset: 28;"
+                                    stroke-linecap="round" transform="rotate(-90 50 50)"/>
+                        </svg>
+                        <div>
+                            <p class="text-2xl font-bold text-white">90%</p>
+                            <p class="text-xs text-slate-400">Score</p>
+                        </div>
+                    </div>
+                    <h3 class="text-sm font-semibold text-white mb-1">Release Point Stability</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">High consistency. Vertical variance &lt;2 inches across pitches.</p>
+                </div>
+                
+                <div class="card-elevated rounded-xl p-5">
+                    <div class="flex items-center gap-3 mb-4">
+                        <svg class="w-8 h-8 text-yellow-500" viewBox="0 0 100 100" aria-hidden="true">
+                            <circle cx="50" cy="50" r="45" fill="none" stroke="#334155" stroke-width="8"/>
+                            <circle cx="50" cy="50" r="45" fill="none" stroke="#eab308" stroke-width="8" 
+                                    class="stat-ring" style="--offset: 71;"
+                                    stroke-linecap="round" transform="rotate(-90 50 50)"/>
+                        </svg>
+                        <div>
+                            <p class="text-2xl font-bold text-white">75%</p>
+                            <p class="text-xs text-slate-400">Score</p>
+                        </div>
+                    </div>
+                    <h3 class="text-sm font-semibold text-white mb-1">Stride & Momentum</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">Moderate consistency. Stride shortens from 88% to 84-85% over time.</p>
+                </div>
+                
+                <div class="card-elevated rounded-xl p-5">
+                    <div class="flex items-center gap-3 mb-4">
+                        <svg class="w-8 h-8 text-green-500" viewBox="0 0 100 100" aria-hidden="true">
+                            <circle cx="50" cy="50" r="45" fill="none" stroke="#334155" stroke-width="8"/>
+                            <circle cx="50" cy="50" r="45" fill="none" stroke="#22c55e" stroke-width="8" 
+                                    class="stat-ring" style="--offset: 14;"
+                                    stroke-linecap="round" transform="rotate(-90 50 50)"/>
+                        </svg>
+                        <div>
+                            <p class="text-2xl font-bold text-white">95%</p>
+                            <p class="text-xs text-slate-400">Score</p>
+                        </div>
+                    </div>
+                    <h3 class="text-sm font-semibold text-white mb-1">Fatigue Resistance</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">Minimal fatigue indicators. Glove side remains firm throughout.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                    </div>
+                    <span class="text-sm text-slate-400">Predictive Analysis Dashboard</span>
+                </div>
+                <p class="text-xs text-slate-500">Data derived from 2D-to-3D volumetric estimation • Accuracy margins noted per metric</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Metrics Data
+        const metricsData = [
+            { metric: "Posture Tilt", value: "8°", numValue: 8, accuracy: "± 2°", category: "Posture", observation: "Slight tilt toward 3B side; assists high ¾ slot" },
+            { metric: "Back-leg Weight", value: "92%", numValue: 92, accuracy: "± 5%", category: "Loading", observation: "Effective loading into the glute; stable center of mass" },
+            { metric: "Hip Hinge Angle", value: "22°", numValue: 22, accuracy: "± 3°", category: "Loading", observation: "Moderate hinge; could be deeper for glute engagement" },
+            { metric: "Knee Lift Height", value: "62%", numValue: 62, accuracy: "± 2%", category: "Loading", observation: "Knee exceeds belt line; generates potential energy" },
+            { metric: "Stride Length", value: "65 in", numValue: 65, accuracy: "± 3 in", category: "Stride", observation: "~88% of body height. Solid extension down the mound" },
+            { metric: "Early Hip-Shoulder Separation", value: "12°", numValue: 12, accuracy: "± 4°", category: "Separation", observation: "Slight early rotation; minor leak of elastic energy" },
+            { metric: "Lead Leg Knee Flexion @ FS", value: "46°", numValue: 46, accuracy: "± 2°", category: "Stride", observation: "Landing slightly soft, but stabilizes quickly" },
+            { metric: "Pelvis Rotation Velocity", value: "680 deg/sec", numValue: 680, accuracy: "± 50", category: "Velocity", observation: "Good burst speed; hips clear effectively" },
+            { metric: "Elbow Flexion (Cocking)", value: "94°", numValue: 94, accuracy: "± 5°", category: "Arm Action", observation: "Slightly obtuse (>90°), can increase valgus torque" },
+            { metric: "Shoulder Abduction @ FS", value: "92°", numValue: 92, accuracy: "± 3°", category: "Arm Action", observation: "Excellent arm position; elbow aligned with shoulder" },
+            { metric: "Scap Retraction", value: "38°", numValue: 38, accuracy: "± 5°", category: "Arm Action", observation: "Deep load; scapula effectively pinching during stride" },
+            { metric: "Hip-Shoulder Separation (Max)", value: "38°", numValue: 38, accuracy: "± 4°", category: "Separation", observation: "Good separation, slightly limited by early trunk rotation" },
+            { metric: "Trunk Lateral Tilt", value: "22°", numValue: 22, accuracy: "± 3°", category: "Trunk", observation: "Increases late in delivery to elevate release point" },
+            { metric: "Torso Rotation Velocity", value: "1050 deg/sec", numValue: 1050, accuracy: "± 75", category: "Velocity", observation: "High rotational force transfer" },
+            { metric: "Shoulder ER (Layback)", value: "174°", numValue: 174, accuracy: "± 5°", category: "Arm Action", observation: "Excellent elasticity; allows for significant whip" },
+            { metric: "Elbow Extension Velocity", value: "2300 deg/sec", numValue: 2300, accuracy: "± 150", category: "Velocity", observation: "High angular velocity consistent with college-level" },
+            { metric: "Shoulder IR Velocity", value: "4400 deg/sec", numValue: 4400, accuracy: "± 200", category: "Velocity", observation: "Very fast internal rotation; primary velocity driver" },
+            { metric: "Forearm Pronation Velocity", value: "1800 deg/sec", numValue: 1800, accuracy: "± 100", category: "Velocity", observation: "Clean deceleration pattern protecting the UCL" },
+            { metric: "Trunk Forward Flexion", value: "34°", numValue: 34, accuracy: "± 3°", category: "Trunk", observation: "Good chest-over-knee mechanic at release" },
+            { metric: "Release Height", value: "6.0 ft", numValue: 6, accuracy: "± 0.2 ft", category: "Release", observation: "Standard for 6'2\" height with high ¾ slot" },
+            { metric: "Hand Speed at Release", value: "64 MPH", numValue: 64, accuracy: "± 2 MPH", category: "Release", observation: "Correlates well with ball velocity" },
+            { metric: "Trunk Flexion (End)", value: "42°", numValue: 42, accuracy: "± 4°", category: "Trunk", observation: "Follow-through brings trunk down effectively" },
+            { metric: "Velocity", value: "89.4 MPH", numValue: 89.4, accuracy: "± 0.5", category: "Output", observation: "Calculated based on kinematics" },
+            { metric: "Spin Rate", value: "2250 RPM", numValue: 2250, accuracy: "± 100", category: "Output", observation: "Estimated based on hand speed/pronation" },
+            { metric: "Spin Efficiency", value: "94%", numValue: 94, accuracy: "± 3%", category: "Output", observation: "True spin; high ride/carry profile" },
+            { metric: "Horizontal Break", value: "8 in", numValue: 8, accuracy: "± 2 in", category: "Movement", observation: "Arm-side run" },
+            { metric: "Vertical Break", value: "16 in", numValue: 16, accuracy: "± 2 in", category: "Movement", observation: "Induced vertical break (IVB) is strong" },
+            { metric: "Release Point Height", value: "6.02 ft", numValue: 6.02, accuracy: "± 0.1 ft", category: "Release", observation: "Consistent" },
+            { metric: "Release Point Side", value: "2.1 ft", numValue: 2.1, accuracy: "± 0.2 ft", category: "Release", observation: "3B side of rubber" },
+            { metric: "Stride Length %", value: "88%", numValue: 88, accuracy: "± 2%", category: "Stride", observation: "As percentage of height" }
+        ];
+
+        // Table State
+        let currentPage = 1;
+        const rowsPerPage = 10;
+        let filteredData = [...metricsData];
+        let sortColumn = null;
+        let sortDirection = 'asc';
+
+        // Render Table
+        function renderTable() {
+            const tbody = document.getElementById('metricsTableBody');
+            const start = (currentPage - 1) * rowsPerPage;
+            const end = start + rowsPerPage;
+            const pageData = filteredData.slice(start, end);
+
+            tbody.innerHTML = pageData.map((row, idx) => `
+                <tr class="border-b border-slate-700/50 table-row-hover transition-colors">
+                    <td class="py-3 px-4">
+                        <span class="text-sm font-medium text-white">${row.metric}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="text-sm font-semibold text-orange-400">${row.value}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="text-sm text-slate-400">${row.accuracy}</span>
+                    </td>
+                    <td class="py-3 px-4 hidden md:table-cell">
+                        <span class="px-2 py-1 rounded-md text-xs font-medium bg-slate-700/50 text-slate-300">${row.category}</span>
+                    </td>
+                    <td class="py-3 px-4 hidden lg:table-cell">
+                        <span class="text-xs text-slate-400 line-clamp-2">${row.observation}</span>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Update info
+            const totalPages = Math.ceil(filteredData.length / rowsPerPage);
+            document.getElementById('tableInfo').textContent = 
+                `Showing ${start + 1}-${Math.min(end, filteredData.length)} of ${filteredData.length} metrics`;
+            
+            document.getElementById('prevPage').disabled = currentPage === 1;
+            document.getElementById('nextPage').disabled = currentPage >= totalPages;
+        }
+
+        // Search functionality
+        document.getElementById('tableSearch').addEventListener('input', function(e) {
+            const query = e.target.value.toLowerCase();
+            filteredData = metricsData.filter(row => 
+                row.metric.toLowerCase().includes(query) ||
+                row.category.toLowerCase().includes(query) ||
+                row.observation.toLowerCase().includes(query)
+            );
+            currentPage = 1;
+            renderTable();
+        });
+
+        // Sorting
+        document.querySelectorAll('.sort-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const column = this.dataset.sort;
+                
+                document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                if (sortColumn === column) {
+                    sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+                } else {
+                    sortColumn = column;
+                    sortDirection = 'asc';
+                }
+                
+                filteredData.sort((a, b) => {
+                    let aVal, bVal;
+                    if (column === 'metric') {
+                        aVal = a.metric.toLowerCase();
+                        bVal = b.metric.toLowerCase();
+                    } else {
+                        aVal = a.numValue;
+                        bVal = b.numValue;
+                    }
+                    
+                    if (sortDirection === 'asc') {
+                        return aVal > bVal ? 1 : -1;
+                    } else {
+                        return aVal < bVal ? 1 : -1;
+                    }
+                });
+                
+                renderTable();
+            });
+        });
+
+        // Pagination
+        document.getElementById('prevPage').addEventListener('click', () => {
+            if (currentPage > 1) {
+                currentPage--;
+                renderTable();
+            }
+        });
+
+        document.getElementById('nextPage').addEventListener('click', () => {
+            const totalPages = Math.ceil(filteredData.length / rowsPerPage);
+            if (currentPage < totalPages) {
+                currentPage++;
+                renderTable();
+            }
+        });
+
+        // Initialize table
+        renderTable();
+
+        // Charts
+        const kinematicsCtx = document.getElementById('kinematicsChart').getContext('2d');
+        let kinematicsChart = new Chart(kinematicsCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Pelvis Rotation', 'Torso Rotation', 'Elbow Extension', 'Shoulder IR', 'Forearm Pronation'],
+                datasets: [{
+                    label: 'Angular Velocity (deg/sec)',
+                    data: [680, 1050, 2300, 4400, 1800],
+                    backgroundColor: [
+                        'rgba(249, 115, 22, 0.8)',
+                        'rgba(251, 146, 60, 0.8)',
+                        'rgba(253, 186, 116, 0.8)',
+                        'rgba(249, 115, 22, 0.8)',
+                        'rgba(251, 146, 60, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgb(249, 115, 22)',
+                        'rgb(251, 146, 60)',
+                        'rgb(253, 186, 116)',
+                        'rgb(249, 115, 22)',
+                        'rgb(251, 146, 60)'
+                    ],
+                    borderWidth: 2,
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                        titleColor: '#f8fafc',
+                        bodyColor: '#94a3b8',
+                        borderColor: 'rgba(255, 255, 255, 0.1)',
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 8
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            color: '#94a3b8',
+                            font: {
+                                size: 11
+                            }
+                        }
+                    },
+                    y: {
+                        grid: {
+                            color: 'rgba(148, 163, 184, 0.1)'
+                        },
+                        ticks: {
+                            color: '#94a3b8',
+                            font: {
+                                size: 11
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        function updateChart(type) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+                btn.classList.add('text-slate-400');
+            });
+            event.target.classList.add('active');
+            event.target.classList.remove('text-slate-400');
+            
+            kinematicsChart.destroy();
+            kinematicsChart = new Chart(kinematicsCtx, {
+                type: type === 'line' ? 'line' : 'bar',
+                data: {
+                    labels: ['Pelvis Rotation', 'Torso Rotation', 'Elbow Extension', 'Shoulder IR', 'Forearm Pronation'],
+                    datasets: [{
+                        label: 'Angular Velocity (deg/sec)',
+                        data: [680, 1050, 2300, 4400, 1800],
+                        backgroundColor: type === 'line' ? 'rgba(249, 115, 22, 0.1)' : [
+                            'rgba(249, 115, 22, 0.8)',
+                            'rgba(251, 146, 60, 0.8)',
+                            'rgba(253, 186, 116, 0.8)',
+                            'rgba(249, 115, 22, 0.8)',
+                            'rgba(251, 146, 60, 0.8)'
+                        ],
+                        borderColor: 'rgb(249, 115, 22)',
+                        borderWidth: 2,
+                        borderRadius: type === 'line' ? 0 : 8,
+                        fill: type === 'line',
+                        tension: 0.4,
+                        pointBackgroundColor: 'rgb(249, 115, 22)',
+                        pointBorderColor: '#1e293b',
+                        pointBorderWidth: 2,
+                        pointRadius: type === 'line' ? 6 : 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                            titleColor: '#f8fafc',
+                            bodyColor: '#94a3b8',
+                            borderColor: 'rgba(255, 255, 255, 0.1)',
+                            borderWidth: 1,
+                            padding: 12,
+                            cornerRadius: 8
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#94a3b8', font: { size: 11 } }
+                        },
+                        y: {
+                            grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                            ticks: { color: '#94a3b8', font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Movement Chart (Scatter)
+        const movementCtx = document.getElementById('movementChart').getContext('2d');
+        new Chart(movementCtx, {
+            type: 'scatter',
+            data: {
+                datasets: [{
+                    label: 'Fastball Movement',
+                    data: [
+                        { x: 8, y: 16 },
+                        { x: 7.5, y: 15.5 },
+                        { x: 8.2, y: 16.3 },
+                        { x: 7.8, y: 15.8 },
+                        { x: 8.5, y: 16.5 }
+                    ],
+                    backgroundColor: 'rgba(249, 115, 22, 0.8)',
+                    borderColor: 'rgb(249, 115, 22)',
+                    borderWidth: 2,
+                    pointRadius: 10,
+                    pointHoverRadius: 14
+                }, {
+                    label: 'MLB Average',
+                    data: [{ x: 6, y: 14 }],
+                    backgroundColor: 'rgba(148, 163, 184, 0.5)',
+                    borderColor: '#94a3b8',
+                    borderWidth: 2,
+                    pointRadius: 12,
+                    pointStyle: 'triangle'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#94a3b8',
+                            usePointStyle: true,
+                            padding: 20
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                        titleColor: '#f8fafc',
+                        bodyColor: '#94a3b8',
+                        borderColor: 'rgba(255, 255, 255, 0.1)',
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(context) {
+                                return `H: ${context.raw.x}" | V: ${context.raw.y}"`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Horizontal Break (inches)',
+                            color: '#94a3b8'
+                        },
+                        grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                        ticks: { color: '#94a3b8' },
+                        min: 0,
+                        max: 15
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Vertical Break (inches)',
+                            color: '#94a3b8'
+                        },
+                        grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                        ticks: { color: '#94a3b8' },
+                        min: 0,
+                        max: 20
+                    }
+                }
+            }
+        });
+
+        // Animate progress bars on load
+        document.addEventListener('DOMContentLoaded', function() {
+            const progressBars = document.querySelectorAll('.progress-bar');
+            progressBars.forEach(bar => {
+                const width = bar.style.width;
+                bar.style.width = '0';
+                setTimeout(() => {
+                    bar.style.width = width;
+                }, 300);
+            });
+        });
+    </script>
+</body>
+</html>
